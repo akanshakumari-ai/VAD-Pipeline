@@ -617,6 +617,11 @@ class VADServerState:
         """Return True once the underlying VAD backend is loaded."""
         return bool(self._pipeline.vad_backend.is_loaded)
 
+    @property
+    def use_onnx(self) -> bool:
+        """Return True when the pipeline is configured for ONNX inference."""
+        return bool(self._pipeline.config.vad.use_onnx)
+
     def register_preview(self, audio_path: Path) -> str:
         """Copy an analyzed recording to the preview cache and return its audio_id."""
         audio_id = uuid.uuid4().hex
@@ -786,6 +791,7 @@ class VADRequestHandler(BaseHTTPRequestHandler):
                 threshold=float(fields.get("threshold", "0.45")),
                 min_speech_duration_ms=int(fields.get("min_speech_duration_ms", "120")),
                 min_silence_duration_ms=int(fields.get("min_silence_duration_ms", "300")),
+                use_onnx=self.state.use_onnx,
             )
             seg_cfg = SegmentationConfig(
                 long_pause_threshold_s=float(fields.get("long_pause_threshold_s", "1.5")),
@@ -884,11 +890,19 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1).")
     parser.add_argument("--port", type=int, default=8000, help="Port to listen on (default: 8000).")
     parser.add_argument("--open", action="store_true", help="Open the UI in your default browser.")
+    parser.add_argument(
+        "--onnx",
+        action="store_true",
+        help="Use Silero VAD ONNX runtime instead of PyTorch JIT (faster on CPU).",
+    )
     parser.add_argument("--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     args = parser.parse_args(argv)
 
     configure_logging(level=args.log_level)
-    state = VADServerState()
+    pipeline = InterviewVADPipeline(
+        config=PipelineConfig(vad=VADConfig(use_onnx=args.onnx))
+    )
+    state = VADServerState(pipeline=pipeline)
     handler = partial(VADRequestHandler, state=state)
     server = ThreadingHTTPServer((args.host, args.port), handler)
     url = f"http://{args.host}:{server.server_address[1]}"

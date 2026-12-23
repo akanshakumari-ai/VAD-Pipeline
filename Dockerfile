@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1.7
-
 ARG PYTHON_VERSION=3.11
 
 # ---------------------------------------------------------------------------
@@ -87,11 +85,14 @@ COPY --from=builder --chown=appuser:appuser /opt/venv /opt/venv
 WORKDIR /app
 USER appuser
 
+# Default to ONNX runtime on CPU (faster startup, lower RAM, avoids PyTorch JIT removal)
+ENV VAD_USE_ONNX=true
+
 EXPOSE 8000
 STOPSIGNAL SIGTERM
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import os, urllib.request; port = os.environ.get('APP_PORT', '8000'); urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=4)"
 
 # Use exec so interview-vad-ui becomes PID 1 and handles SIGTERM gracefully
-CMD ["sh", "-c", "exec interview-vad-ui --host \"${APP_HOST}\" --port \"${APP_PORT}\" --log-level \"${LOG_LEVEL}\""]
+CMD ["sh", "-c", "if [ \"${VAD_USE_ONNX}\" = \"true\" ]; then exec interview-vad-ui --host \"${APP_HOST}\" --port \"${APP_PORT}\" --log-level \"${LOG_LEVEL}\" --onnx; else exec interview-vad-ui --host \"${APP_HOST}\" --port \"${APP_PORT}\" --log-level \"${LOG_LEVEL}\"; fi"]

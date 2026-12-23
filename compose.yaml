@@ -22,6 +22,7 @@ services:
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       OMP_NUM_THREADS: "${OMP_NUM_THREADS:-1}"
       MKL_NUM_THREADS: "${MKL_NUM_THREADS:-1}"
+      VAD_USE_ONNX: "${VAD_USE_ONNX:-true}"
     volumes:
       - ./uploads:/app/data/uploads
       - ./reports:/app/data/reports
@@ -36,9 +37,9 @@ services:
           "-c",
           "import os, urllib.request; port = os.environ.get('APP_PORT', '8000'); urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=4)",
         ]
-      interval: 30s
+      interval: 15s
       timeout: 5s
-      start_period: 25s
+      start_period: 10s
       retries: 3
     logging:
       driver: json-file

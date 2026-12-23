@@ -221,6 +221,13 @@ class SileroVAD(BaseVAD):
         try:
             from silero_vad import get_speech_timestamps, load_silero_vad
 
+            if not self._use_onnx and not hasattr(getattr(torch, "jit", None), "load"):
+                logger.warning(
+                    "PyTorch %s does not provide torch.jit.load; using Silero VAD ONNX runtime instead.",
+                    getattr(torch, "__version__", "unknown"),
+                )
+                self._use_onnx = True
+
             self._model = load_silero_vad(onnx=self._use_onnx)
             if self._get_speech_timestamps is None:
                 self._get_speech_timestamps = get_speech_timestamps
