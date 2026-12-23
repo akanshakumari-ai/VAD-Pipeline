@@ -52,6 +52,47 @@ VAD/
    - Computes total/speech/non-speech/confirmed-silence durations and percentages, segment/interval counts, average/min/max speech segment durations, longest pause, and speech segments per minute.
    - Writes structured UTF-8 JSON containing `metadata`, `vad_config`, `speech_segments`, `non_speech_intervals`, and `analytics`.
 
+## Quick Start with Docker Compose
+
+Run the full Interview VAD web UI (with FFmpeg, CPU-only PyTorch, ONNX Runtime, non-root user, health checks, and persistent model cache) using a single command:
+
+```bash
+# Build and start in the foreground
+docker compose up --build
+
+# Or start in the background
+docker compose up -d --build
+```
+
+Open `http://localhost:8000` in your browser. Health status is available at `http://localhost:8000/health`.
+
+To stop and remove the container and network:
+
+```bash
+docker compose down
+```
+
+(Add `-v` to also remove the named model cache volume.)
+
+### Optional Configuration
+
+Copy `.env.example` to `.env` to customize settings such as `HOST_PORT`, `LOG_LEVEL`, or optional Whisper transcription:
+
+```bash
+cp .env.example .env
+# Edit INSTALL_WHISPER=true to bundle faster-whisper, then rebuild:
+docker compose up --build
+```
+
+### Run the CLI via Docker
+
+Place audio files in `./uploads` and save reports to `./reports`:
+
+```bash
+docker compose run --rm vad-pipeline \
+  interview-vad /app/data/uploads/interview.mp3 -o /app/data/reports/interview_vad.json --timeline
+```
+
 ## Setup Instructions
 
 ### 1. System Dependency: FFmpeg

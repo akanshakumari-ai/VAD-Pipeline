@@ -11,6 +11,7 @@ import logging
 import mimetypes
 from pathlib import Path
 import shutil
+import signal
 import sys
 import tempfile
 import threading
@@ -611,6 +612,11 @@ class VADServerState:
         shutil.rmtree(self._preview_dir, ignore_errors=True)
         self._previews.clear()
 
+    @property
+    def is_ready(self) -> bool:
+        """Return True once the underlying VAD backend is loaded."""
+        return bool(self._pipeline.vad_backend.is_loaded)
+
     def register_preview(self, audio_path: Path) -> str:
         """Copy an analyzed recording to the preview cache and return its audio_id."""
         audio_id = uuid.uuid4().hex
@@ -722,8 +728,17 @@ class VADRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self) -> None:  # noqa: N802
-        if self.path.startswith("/api/audio/"):
-            audio_id = self.path.split("/api/audio/", 1)[1].split("?", 1)[0].strip()
+        route = self.path.split("?", 1)[0]
+        if route == "/health":
+            ready = self.state.is_ready
+            self._send_json(
+                200 if ready else 503,
+                {"status": "ok" if ready else "starting", "model_loaded": ready},
+            )
+            return
+
+        if route.startswith("/api/audio/"):
+            audio_id = route.split("/api/audio/", 1)[1].strip()
             preview = self.state.get_preview_path(audio_id)
             if preview is None:
                 self._send_json(404, {"error": "Audio preview not found"})
@@ -731,7 +746,7 @@ class VADRequestHandler(BaseHTTPRequestHandler):
             self._send_audio_preview(preview)
             return
 
-        if self.path not in ("/", "/index.html"):
+        if route not in ("/", "/index.html"):
             self._send_json(404, {"error": "Not found"})
             return
         body = _HTML_PAGE.encode("utf-8")
@@ -881,6 +896,17 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.open:
         webbrowser.open(url)
+
+    shutdown_started = threading.Event()
+
+    def _handle_sigterm(signum: int, _frame: Any) -> None:
+        if shutdown_started.is_set():
+            return
+        shutdown_started.set()
+        logger.info("Received signal %d; shutting down Interview VAD upload UI", signum)
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    signal.signal(signal.SIGTERM, _handle_sigterm)
 
     try:
         server.serve_forever()

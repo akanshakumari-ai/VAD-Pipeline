@@ -1,0 +1,51 @@
+name: interview-vad
+
+services:
+  vad-pipeline:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+      args:
+        PYTHON_VERSION: "${PYTHON_VERSION:-3.11}"
+        INSTALL_WHISPER: "${INSTALL_WHISPER:-false}"
+    image: interview-vad:local
+    container_name: interview-vad
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 15s
+    ports:
+      - "${HOST_PORT:-8000}:${APP_PORT:-8000}"
+    environment:
+      APP_HOST: "0.0.0.0"
+      APP_PORT: "${APP_PORT:-8000}"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+      OMP_NUM_THREADS: "${OMP_NUM_THREADS:-1}"
+      MKL_NUM_THREADS: "${MKL_NUM_THREADS:-1}"
+    volumes:
+      - ./uploads:/app/data/uploads
+      - ./reports:/app/data/reports
+      - model_cache:/home/appuser/.cache
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os, urllib.request; port = os.environ.get('APP_PORT', '8000'); urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=4)",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 25s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  model_cache:
+    name: interview-vad-model-cache

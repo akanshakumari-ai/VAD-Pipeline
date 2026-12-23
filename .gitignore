@@ -28,6 +28,7 @@ experiments/vad_comparison/models/
 # Environment & OS files
 .env
 .env.*
+!.env.example
 .DS_Store
 .vscode/
 .idea/

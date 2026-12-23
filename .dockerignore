@@ -1,0 +1,48 @@
+# Version control
+.git
+.gitignore
+
+# Python virtualenvs & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Local runtime data & outputs
+reports/
+uploads/
+recordings/
+*.log
+*_vad.json
+*_vad.csv
+
+# Non-runtime / experimental files
+experiments/
+tests/
+*.onnx
+
+# Editor / OS metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+Dockerfile
+compose.yaml
+docker-compose*.yml
+.dockerignore
