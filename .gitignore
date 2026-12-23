@@ -1,0 +1,33 @@
+# Python / Virtual Environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local data, outputs & logs
+reports/
+uploads/
+recordings/
+*.log
+*_vad.json
+*_vad.csv
+
+# Downloaded model binaries
+experiments/vad_comparison/models/
+*.onnx
+
+# Environment & OS files
+.env
+.env.*
+.DS_Store
+.vscode/
+.idea/

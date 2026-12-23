@@ -1,0 +1,16 @@
+# Core VAD & tensor runtime
+torch>=2.1.0
+torchaudio>=2.1.0
+silero-vad>=5.1.2
+numpy>=1.24.0
+
+# Optional / recommended for ONNX inference & audio inspection
+onnxruntime>=1.16.0
+soundfile>=0.12.1
+
+# Optional: local speech transcription for detected VAD intervals (--transcribe)
+# faster-whisper>=1.0.0
+
+# Development & testing
+pytest>=7.4.0
+

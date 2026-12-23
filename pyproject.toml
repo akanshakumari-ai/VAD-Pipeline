@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "interview-vad"
+version = "0.1.0"
+description = "Standalone Interview Voice Activity Detection (VAD) pipeline using Silero VAD"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "torch>=2.1.0",
+    "torchaudio>=2.1.0",
+    "silero-vad>=5.1.2",
+    "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+onnx = ["onnxruntime>=1.16.0"]
+dev = ["pytest>=7.4.0", "soundfile>=0.12.1"]
+
+[project.scripts]
+interview-vad = "interview_vad.cli:main"
+interview-vad-ui = "interview_vad.web_ui:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+
